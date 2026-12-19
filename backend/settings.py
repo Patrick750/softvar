@@ -17,6 +17,30 @@ import os
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv(env_path: Path) -> None:
+    """Load key=value pairs from .env if not already set in os.environ."""
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        os.environ.setdefault(key, value)
+
+
+def _parse_env_list(var_name: str, default: list[str] | None = None) -> list[str]:
+    """Parse a comma-separated environment variable into a list of strings."""
+    raw = os.environ.get(var_name, '')
+    items = [item.strip() for item in raw.split(',') if item.strip()]
+    return items if items else (list(default) if default is not None else [])
+
+
+_load_dotenv(BASE_DIR / '.env')
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
@@ -28,27 +52,11 @@ DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:80',
-    'http://localhost:8000',
-    'https://softvar.adsoproject.dev',
-    'https://softvarapi.adsoproject.dev',
-    "http://localhost"
-]
+CORS_ALLOWED_ORIGINS = _parse_env_list('CORS_ALLOWED_ORIGINS')
 
 CORS_ALLOW_CREDENTIALS = True
 
-CSRF_TRUSTED_ORIGINS = [
-    'http://localhost:5173',
-    'http://localhost',
-    'http://localhost:80',    
-    'http://localhost:8000',
-    'http://127.0.0.1:5173',
-    'https://softvar.adsoproject.dev',
-    'https://softvarapi.adsoproject.dev'
-]
+CSRF_TRUSTED_ORIGINS = _parse_env_list('CSRF_TRUSTED_ORIGINS', default=CORS_ALLOWED_ORIGINS)
 
 REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': [
